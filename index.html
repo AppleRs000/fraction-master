@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>分数マスター</title>
+<meta name="theme-color" content="#e8453c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="分数マスター">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--red:#e8453c;--red2:#c93a32;--green:#4f9d35;--cream:#fff8ec;--ink:#3b2a20;--line:#e6d6bf;--blue:#4a90d9;--orange:#f2a03d;--soft:#fdecc8;--c-blue:#8ec1f0;--c-orange:#f7b867;--c-green:#9bd674}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;font-size:17px;line-height:1.65;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+#app{max-width:900px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+#topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));background:var(--red);color:#fff}
+#topbar h1{flex:1;margin:0;font-size:1.1rem;text-align:center;font-weight:700}
+.tbtn{border:none;background:rgba(255,255,255,.24);color:#fff;border-radius:12px;padding:8px 12px;font-size:.95rem;min-width:70px}
+#view{flex:1;padding:16px 14px 48px}
+h2{font-size:1.3rem;margin:.2em 0 .6em}
+h3{font-size:1.1rem;margin:1.2em 0 .4em}
+p{margin:.5em 0}
+
+/* fractions */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.15}
+.frac .fn{padding:0 .28em;border-bottom:.09em solid currentColor}
+.frac .fd{padding:0 .28em}
+.mixed{display:inline-flex;align-items:center;vertical-align:middle;margin:0 .12em}
+.mixed .w{margin-right:.08em}
+.expr{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;font-size:2.1rem;gap:.1em}
+.op{margin:0 .28em}
+
+/* home */
+.hero{text-align:center;margin:6px 0 18px}
+.hero svg{width:92px;height:92px}
+.hero .name{font-size:2.2rem;font-weight:800;color:var(--red);letter-spacing:.06em;margin:0}
+.hero .sub{margin:.2em 0 0;color:#7b6556}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bigbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;padding:16px 16px;border:none;border-radius:20px;color:#fff;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.16);font-size:1.15rem}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.16)}
+.bigbtn b{font-size:1.7rem;line-height:1.2}
+.bigbtn small{font-size:.82rem;opacity:.95;line-height:1.4}
+.bigbtn.row{flex-direction:row;align-items:center;gap:14px}
+.bigbtn.row .ic{font-size:2rem}
+.bigbtn.row b{font-size:1.25rem}
+.bigbtn[disabled]{background:#bdb3a8!important;box-shadow:none;cursor:default}
+.stack{display:flex;flex-direction:column;gap:12px}
+.c3{background:#4f9d35}.c4{background:#e08a1e}.c5{background:#3f82c8}.c6{background:#d9423a}
+.cA{background:#e8453c}.cB{background:#4f9d35}.cC{background:#3f82c8}.cD{background:#8e5fc4}
+.tip{margin-top:22px;padding:12px 14px;background:#fff;border:2px dashed var(--line);border-radius:14px;font-size:.88rem;color:#7b6556}
+
+/* panels / chips */
+.panel{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 14px;margin:12px 0}
+.panel h3{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:.4em 1em;font-size:1rem;color:var(--ink)}
+.chip.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.note{font-size:.85rem;color:#7b6556;margin:.3em 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:16px;padding:.7em 1.4em;font-size:1.1rem;font-weight:700;color:#fff;background:var(--red);box-shadow:0 4px 0 var(--red2)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red2)}
+.btn.green{background:var(--green);box-shadow:0 4px 0 #3b7a27}
+.btn.blue{background:var(--blue);box-shadow:0 4px 0 #346fb0}
+.btn.gray{background:#9a8f84;box-shadow:0 4px 0 #7a7068}
+.btn.big{width:100%;font-size:1.25rem;padding:.8em}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+
+/* practice */
+.pstat{display:flex;justify-content:space-between;gap:8px;font-size:1rem;margin-bottom:6px}
+.pstat span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:2px 12px}
+.pbar{height:10px;background:#f0e3cf;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.pbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.pcard{background:#fff;border:3px solid var(--line);border-radius:22px;padding:16px 10px;text-align:center}
+.plabel{display:inline-block;background:var(--soft);border-radius:999px;padding:2px 14px;font-size:.95rem;margin-bottom:6px}
+.ansrow{display:inline-flex;align-items:center;gap:8px;margin-left:.1em}
+.ibox{width:3.3rem;height:3.3rem;font-size:1.8rem;text-align:center;border:3px solid var(--line);border-radius:12px;background:#fffdf8;color:var(--ink);padding:0;font-family:inherit}
+.ibox:focus{outline:none;border-color:var(--blue);background:#fff}
+.ibox.w{border-style:dashed}
+.ibox[readonly]{background:#f6efe3}
+.fin{display:inline-flex;flex-direction:column;align-items:center;gap:6px}
+.fbar{width:100%;height:4px;background:var(--ink);border-radius:2px}
+#hints{margin-top:10px}
+.hintbox{background:#fff7d6;border:2px solid #f0d77a;border-radius:14px;padding:8px 12px;margin:8px 0;font-size:1rem;text-align:left}
+.hintbox .frac{font-size:1.05em}
+#fb{min-height:20px;margin:10px 0 0;text-align:center}
+.fbok{background:#e6f6dc;border:2px solid #9bd674;border-radius:14px;padding:8px;font-size:1.2rem;font-weight:700;color:#2f6f1a}
+.fbng{background:#fde8e6;border:2px solid #f0a8a2;border-radius:14px;padding:8px 12px;font-size:1.05rem;text-align:left}
+.fbform{background:#fff3d6;border:2px solid #f2c566;border-radius:14px;padding:8px 12px;font-size:1.05rem}
+.fbng ol{margin:.3em 0 0;padding-left:1.4em}
+.ansline{font-size:1.5rem;text-align:center;margin:4px 0}
+.memo{margin-top:16px}
+.memohead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:700}
+#memo{width:100%;height:190px;background:#fff;border:3px dashed var(--line);border-radius:16px;touch-action:none;display:block;background-image:linear-gradient(#f4ead9 1px,transparent 1px);background-size:100% 30px}
+.smallbtn{border:2px solid var(--line);background:#fff;border-radius:10px;padding:4px 12px;font-size:.9rem;color:var(--ink)}
+
+/* result */
+.score{text-align:center;margin:10px 0}
+.score .big{font-size:3rem;font-weight:800;color:var(--red);line-height:1.2}
+.stars{font-size:2rem;letter-spacing:.1em}
+.wrongitem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line);font-size:1.4rem}
+.rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.rain span{position:absolute;top:-40px;font-size:2rem;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+
+/* lessons */
+.lead{font-size:1.05rem}
+.figure{margin:10px 0;text-align:center}
+.fsvg{width:100%;height:auto;display:block;margin:0 auto}
+.pie svg{width:150px;height:150px}
+.big{font-size:2.4rem;text-align:center;margin:6px 0}
+.eq{font-size:1.9rem;text-align:center;margin:8px 0}
+.rowline{display:flex;align-items:center;gap:10px;margin:6px 0}
+.rowline .rl{width:4.2em;text-align:center;font-size:1.2rem;flex:none}
+.rowline svg{flex:1}
+.tag{display:inline-block;border-radius:8px;padding:0 .6em;color:#fff;font-weight:700;font-size:.95rem}
+.t1{background:#4f9d35}.t2{background:#e08a1e}.t3{background:#3f82c8}
+.steps{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 14px 6px 34px;margin:10px 0}
+.steps li{margin:.5em 0;font-size:1.05rem}
+.legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:.9rem;margin:4px 0}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid #6b5b4d;vertical-align:-2px;margin-right:4px}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
+
+/* print sheets */
+.sheetwrap{margin:0 auto 14px;position:relative}
+.sheet{width:190mm;height:277mm;background:#fff;color:#000;border:1px solid #cfc2ae;box-shadow:0 3px 10px rgba(0,0,0,.15);position:relative;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif}
+.ph{display:flex;align-items:center;gap:8px;border-bottom:3px solid #e8453c;padding:4mm 5mm 2mm}
+.ph .pt{font-size:17pt;font-weight:800}
+.ph .pt span{font-size:13pt;font-weight:600;margin-left:6mm}
+.pinfo{display:flex;justify-content:space-between;align-items:flex-end;padding:3mm 5mm;font-size:12pt}
+.pinfo .ln{display:inline-block;border-bottom:1px solid #000;width:46mm;height:1em;vertical-align:bottom}
+.pinfo .ln.s{width:12mm}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:calc((277mm - 33mm) / var(--rows));padding:0 4mm}
+.pitem{display:flex;align-items:center;gap:3mm;border-bottom:1px dashed #bbb;padding:0 2mm;font-size:19pt}
+.pno{flex:none;width:8mm;height:8mm;border-radius:50%;border:1.5px solid #000;font-size:10pt;display:flex;align-items:center;justify-content:center}
+.pbody{flex:1}
+.plab{font-size:9pt;color:#555;line-height:1.2}
+.pexpr{display:flex;align-items:center;flex-wrap:wrap;font-size:19pt}
+.pexpr .op{margin:0 2mm}
+.pbl{display:inline-flex;align-items:center;gap:2mm;margin-left:1mm}
+.pbl .wb{width:10mm;height:12mm;border:1.5px solid #000;border-radius:2mm}
+.pbl .fb{display:inline-flex;flex-direction:column;align-items:center;gap:1.2mm}
+.pbl .fb i{width:9mm;height:9mm;border:1.5px solid #000;border-radius:1.5mm;display:block}
+.pbl .fb u{width:100%;height:0;border-top:1.5px solid #000;display:block;text-decoration:none}
+.pans{color:#d12a20;font-weight:700}
+
+@media (max-width:520px){
+  .expr{font-size:1.7rem}
+  .ibox{width:2.9rem;height:2.9rem;font-size:1.6rem}
+  .grid2{gap:10px}
+}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff}
+  #topbar,.noprint{display:none!important}
+  #app{max-width:none;display:block}
+  #view{padding:0}
+  .sheetwrap{height:auto!important;width:auto!important;margin:0!important}
+  .sheet{transform:none!important;box-shadow:none!important;border:none!important;page-break-after:always;break-after:page}
+  .sheetwrap:last-child .sheet{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="tbtn" id="btnBack" data-act="back">← もどる</button>
+    <h1 id="title">分数マスター</h1>
+    <button class="tbtn" id="btnHome" data-act="home">🏠 ホーム</button>
+  </header>
+  <main id="view"></main>
+</div>
+<script>
+(()=>{
+'use strict';
+
+/* ================= utilities ================= */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+const red=(n,d)=>{const g=gcd(n,d)||1;return {n:n/g,d:d/g};};
+const $=s=>document.querySelector(s);
+
+/* fraction html */
+const fr=(n,d)=>`<span class="frac"><span class="fn">${n}</span><span class="fd">${d}</span></span>`;
+const mx=(w,n,d)=>`<span class="mixed"><span class="w">${w}</span>${fr(n,d)}</span>`;
+function nd(n,d,mixed){
+  if(d===1)return String(n);
+  if(mixed&&n>d){const w=Math.floor(n/d),r=n%d;return r===0?String(w):mx(w,r,d);}
+  return fr(n,d);
+}
+const ansHTML=p=>nd(p.E.n,p.E.d,p.form==='mixed');
+
+/* ================= persistence ================= */
+const KEY='bunsuMaster.v1';
+function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function save(o){try{localStorage.setItem(KEY,JSON.stringify(Object.assign(loadSaved(),o)));}catch(e){}}
+
+/* ================= problem generation ================= */
+function rawAS(op,same,over,mixedOn){
+  const pool=[2,3,4,5,6,8,9,10,12];
+  for(let t=0;t<3000;t++){
+    let d1,d2,a,b;
+    if(same){
+      d1=d2=ri(3,10);
+      if(op==='add'){
+        if(!over){a=ri(1,d1-1);b=ri(1,d1-1);if(a+b>d1)continue;}
+        else{const m=mixedOn?2*d1-1:d1-1;a=ri(1,m);b=ri(1,m);if(a+b<=d1||a%d1===0||b%d1===0)continue;}
+      }else{
+        if(!over){a=ri(2,d1-1);b=ri(1,a-1);}
+        else{a=ri(d1+1,mixedOn?3*d1-1:2*d1-1);b=ri(1,mixedOn?a-1:Math.min(a-1,d1-1));if(a%d1===0||b%d1===0)continue;}
+      }
+    }else{
+      d1=pick(pool);d2=pick(pool);
+      if(d1===d2||lcm(d1,d2)>36)continue;
+      if(op==='add'){
+        const ma=(over&&mixedOn)?2*d1-1:d1-1,mb=(over&&mixedOn)?2*d2-1:d2-1;
+        a=ri(1,ma);b=ri(1,mb);
+        if(a%d1===0||b%d2===0)continue;
+        const s=a*d2+b*d1,full=d1*d2;
+        if(over?s<=full:s>full)continue;
+      }else{
+        if(!over){a=ri(1,d1-1);b=ri(1,d2-1);}
+        else{a=ri(d1+1,2*d1-1);b=ri(1,mixedOn?2*d2-1:d2-1);if(a%d1===0||b%d2===0)continue;}
+        if(a*d2<=b*d1)continue;
+      }
+      if(gcd(a,d1)!==1||gcd(b,d2)!==1)continue;
+    }
+    return {a,b,d1,d2};
+  }
+  return {a:1,b:2,d1:5,d2:5};
+}
+
+function genAS(op,same,over,mixedOn,needReduce){
+  const {a,b,d1,d2}=rawAS(op,same,over,mixedOn);
+  const L=lcm(d1,d2),A=a*(L/d1),B=b*(L/d2),R=op==='add'?A+B:A-B;
+  const E=red(R,L);
+  const sym=op==='add'?'＋':'－';
+  const expr=nd(a,d1,mixedOn)+`<span class="op">${sym}</span>`+nd(b,d2,mixedOn);
+  const H=[];
+  const conv=[];
+  [[a,d1],[b,d2]].forEach(([n,d])=>{if(mixedOn&&n>d&&n%d)conv.push(`${nd(n,d,true)} ＝ ${fr(n,d)}`);});
+  if(conv.length)H.push('帯分数は、先に仮分数になおそう。<br>'+conv.join('　　'));
+  if(!same)H.push(`分母 ${d1} と ${d2} の最小公倍数は <b>${L}</b>。分母を ${L} にそろえよう（通分）。<br>${fr(a,d1)} ＝ ${fr(A,L)}　　${fr(b,d2)} ＝ ${fr(B,L)}`);
+  H.push(`分母はそのままにして、分子を${op==='add'?'たす':'ひく'}。<br>${A} ${sym} ${B} ＝ ${R}　→　${fr(R,L)}`);
+  const sh=needReduce?E:{n:R,d:L};
+  if(needReduce&&gcd(R,L)>1)H.push(`${fr(R,L)} は ${gcd(R,L)} で約分できる。 → ${nd(E.n,E.d,false)}`);
+  if(!needReduce&&R%L===0)H.push(`${fr(R,L)} ＝ ${R/L}`);
+  else if(sh.d>1&&sh.n>sh.d){
+    if(mixedOn)H.push(`仮分数を帯分数にする。<br>${fr(sh.n,sh.d)} ＝ ${nd(sh.n,sh.d,true)}`);
+    else H.push('答えが1より大きいときは、仮分数のままで OK。');
+  }
+  return {kind:op,expr,E,form:mixedOn?'mixed':'improper',needReduce,hints:H,dbg:{op,a,b,d1,d2}};
+}
+
+function genConvert(){
+  for(;;){
+    const d=ri(2,9),n=ri(1,d-1),w=ri(1,5);
+    if(gcd(n,d)!==1)continue;
+    const N=w*d+n;
+    if(Math.random()<.5){
+      return {kind:'convert',label:'仮分数にしよう',expr:mx(w,n,d),E:{n:N,d},form:'improper',needReduce:false,
+        hints:[`整数 × 分母 ＋ 分子 を計算しよう。<br>${w} × ${d} ＋ ${n} ＝ ${N}`,`分母は そのまま。 → ${fr(N,d)}`],dbg:{conv:'toImp',w,n,d}};
+    }
+    return {kind:'convert',label:'帯分数にしよう',expr:fr(N,d),E:{n:N,d},form:'mixed',needReduce:false,
+      hints:[`分子 ÷ 分母 を計算しよう。<br>${N} ÷ ${d} ＝ ${w} あまり ${n}`,`商が整数、あまりが分子になるよ。 → ${mx(w,n,d)}`],dbg:{conv:'toMix',w,n,d}};
+  }
+}
+
+function genReduce(mixedOn){
+  for(;;){
+    const q=ri(2,9),k=ri(2,6);
+    const p=Math.random()<.25?ri(q+1,2*q-1):ri(1,q-1);
+    if(gcd(p,q)!==1||p%q===0)continue;
+    const n=p*k,d=q*k,g=k;
+    const E={n:p,d:q};
+    const H=[`${n} と ${d} を どちらもわれる数（公約数）を さがそう。<br>いちばん大きい公約数（最大公約数）は <b>${g}</b>`,
+      `分子と分母を ${g} でわる。<br>${n} ÷ ${g} ＝ ${p}、${d} ÷ ${g} ＝ ${q} → ${fr(p,q)}`];
+    const form=(mixedOn&&p>q)?'mixed':'improper';
+    if(form==='mixed')H.push(`仮分数を帯分数にする。 ${fr(p,q)} ＝ ${nd(p,q,true)}`);
+    return {kind:'reduce',label:'約分しよう',expr:fr(n,d),E,form,needReduce:true,hints:H,dbg:{n,d}};
+  }
+}
+
+function genMD(op,mixedOn,withInt){
+  for(let t=0;t<3000;t++){
+    const mk=()=>{
+      if(withInt&&Math.random()<.25)return {n:ri(2,9),d:1};
+      const d=ri(2,9);const n=Math.random()<.35?ri(d+1,2*d+3):ri(1,d-1);
+      if(gcd(n,d)!==1||n%d===0)return null;
+      return {n,d};
+    };
+    const A=mk(),B=mk();
+    if(!A||!B||(A.d===1&&B.d===1))continue;
+    let n,d,P,Q;
+    if(op==='mul'){n=A.n*B.n;d=A.d*B.d;}
+    else{n=A.n*B.d;d=A.d*B.n;}
+    const E=red(n,d);
+    if(E.n>60||E.d>60)continue;
+    const sym=op==='mul'?'×':'÷';
+    const expr=nd(A.n,A.d,mixedOn)+`<span class="op">${sym}</span>`+nd(B.n,B.d,mixedOn);
+    const H=[];
+    const conv=[];
+    [A,B].forEach(x=>{
+      if(x.d===1)conv.push(`${x.n} ＝ ${fr(x.n,1)}`);
+      else if(mixedOn&&x.n>x.d)conv.push(`${nd(x.n,x.d,true)} ＝ ${fr(x.n,x.d)}`);
+    });
+    if(conv.length)H.push('整数や帯分数は、分数（仮分数）の形になおそう。<br>'+conv.join('　　'));
+    let m1=A,m2=B;
+    if(op==='div'){
+      H.push(`わり算は、わる数の分子と分母を入れかえて（逆数）、かけ算にする。<br>${fr(A.n,A.d)} ÷ ${fr(B.n,B.d)} ＝ ${fr(A.n,A.d)} × ${fr(B.d,B.n)}`);
+      m2={n:B.d,d:B.n};
+    }
+    const cross=gcd(m1.n,m2.d)>1||gcd(m2.n,m1.d)>1;
+    H.push(`分母どうし、分子どうしをかける。${cross?'<br>（計算の途中で約分できると、数が小さくなって楽だよ）':''}<br>分子：${m1.n} × ${m2.n} ＝ ${m1.n*m2.n}　　分母：${m1.d} × ${m2.d} ＝ ${m1.d*m2.d}　→　${fr(m1.n*m2.n,m1.d*m2.d)}`);
+    const R0={n:m1.n*m2.n,d:m1.d*m2.d};
+    if(gcd(R0.n,R0.d)>1)H.push(`${fr(R0.n,R0.d)} は ${gcd(R0.n,R0.d)} で約分できる。 → ${nd(E.n,E.d,false)}`);
+    if(E.d>1&&E.n>E.d){
+      if(mixedOn)H.push(`仮分数を帯分数にする。<br>${fr(E.n,E.d)} ＝ ${nd(E.n,E.d,true)}`);
+      else H.push('答えが1より大きいときは、仮分数のままで OK。');
+    }
+    return {kind:op,expr,E,form:mixedOn?'mixed':'improper',needReduce:true,hints:H,dbg:{op,A,B}};
+  }
+}
+
+function makeOne(c){
+  const g=c.g;
+  let k=c.kind;
+  if(k==='mix')k=g===6?pick(['mul','div']):pick(['add','sub']);
+  if(k==='convert')return genConvert();
+  if(k==='reduce')return genReduce(c.mixedOn);
+  if(k==='mul'||k==='div')return genMD(k,c.mixedOn,c.int);
+  const same=g<5?true:(c.same==='both'?Math.random()<.5:c.same==='same');
+  const over=g<4?false:(c.over==='both'?Math.random()<.5:c.over==='gt1');
+  return genAS(k,same,over,g>=4&&c.mixedOn,g>=5);
+}
+function makeProblems(c,n){
+  const out=[],seen=new Set();let tries=0;
+  while(out.length<n){
+    const p=makeOne(c);tries++;
+    const key=(p.label||'')+p.expr;
+    if(seen.has(key)&&tries<800)continue;
+    seen.add(key);out.push(p);
+  }
+  return out;
+}
+
+/* ================= answer check ================= */
+function checkAnswer(p,wS,nS,dS){
+  const w=wS===''||wS==null?null:+wS,n=nS===''||nS==null?null:+nS,d=dS===''||dS==null?null:+dS;
+  if(w===null&&n===null&&d===null)return {st:'empty',msg:'こたえを 入れてね。'};
+  if((n===null)!==(d===null))return {st:'empty',msg:'分子と分母、りょうほう 入れてね。'};
+  if(d!==null&&d===0)return {st:'empty',msg:'分母は 0 にできないよ。'};
+  const hasFrac=n!==null;
+  let N,D;
+  if(hasFrac){D=d;N=n+(w||0)*d;}else{N=w;D=1;}
+  const E=p.E;
+  if(N*E.d!==E.n*D)return {st:'ng'};
+  if(E.d===1){
+    if(!hasFrac)return {st:'ok'};
+    if(d===1&&w===null)return {st:'ok'};
+    return {st:'form',msg:'整数でこたえよう。'};
+  }
+  if(p.needReduce&&hasFrac&&gcd(n,d)>1)return {st:'form',msg:'あっているよ！ でも、まだ約分できるよ。もっと小さい分数にしよう。'};
+  if(E.n>E.d){
+    if(p.form==='mixed'){
+      if(w===null||w===0)return {st:'form',msg:'あっているよ！ 帯分数（整数と分数）の形でこたえよう。'};
+      if(n>=d)return {st:'form',msg:'あっているよ！ 帯分数の分子は、分母より小さくなるようにしよう。'};
+    }else{
+      if(w!==null&&w!==0)return {st:'form',msg:'あっているよ！ 帯分数は つかわずに、仮分数でこたえよう。'};
+    }
+  }
+  return {st:'ok'};
+}
+
+/* ================= svg helpers ================= */
+const COL={blue:'#8ec1f0',orange:'#f7b867',green:'#9bd674',gray:'#e4dccf'};
+function oneBar(d,fills,o={}){
+  const W=o.W||320,H=o.H||30,cw=W/d,sw=d>30?1:1.8;
+  let s=`<svg class="fsvg" viewBox="0 0 ${W+4} ${H+4}" style="max-width:${o.maxw||(W+4)}px">`;
+  for(let j=0;j<d;j++){
+    const col=(fills&&fills[j])||'#fff';
+    s+=`<rect x="${2+j*cw}" y="2" width="${cw}" height="${H}" fill="${col}" stroke="#6b5b4d" stroke-width="${sw}" ${o.click?`data-act="${o.click}" data-arg="${j}" style="cursor:pointer"`:''}/>`;
+    if(o.cross&&o.cross[j])s+=`<line x1="${2+j*cw+3}" y1="${2+3}" x2="${2+(j+1)*cw-3}" y2="${H-1}" stroke="#c0392b" stroke-width="3"/><line x1="${2+(j+1)*cw-3}" y1="${2+3}" x2="${2+j*cw+3}" y2="${H-1}" stroke="#c0392b" stroke-width="3"/>`;
+  }
+  return s+'</svg>';
+}
+function pie(d,f,o={}){
+  const R=60,cx=64,cy=64;let s='<svg viewBox="0 0 128 128">';
+  for(let i=0;i<d;i++){
+    const a0=-Math.PI/2+i*2*Math.PI/d,a1=-Math.PI/2+(i+1)*2*Math.PI/d;
+    const x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+    s+=`<path d="M${cx} ${cy} L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${i<f?COL.blue:'#fff'}" stroke="#6b5b4d" stroke-width="2" ${o.click?`data-act="${o.click}" data-arg="${i}" style="cursor:pointer"`:''}/>`;
+  }
+  return s+'</svg>';
+}
+function numLine(d,f,click){
+  const W=320,x0=14,y=64;
+  let s=`<svg class="fsvg" viewBox="0 0 ${W+28} 100" style="max-width:${W+28}px">`;
+  s+=`<line x1="${x0}" y1="${y}" x2="${x0+W}" y2="${y}" stroke="#3b2a20" stroke-width="3"/>`;
+  for(let j=0;j<=d;j++){
+    const x=x0+W*j/d;
+    s+=`<line x1="${x}" y1="${y-8}" x2="${x}" y2="${y+8}" stroke="#3b2a20" stroke-width="2"/>`;
+    if(click)s+=`<circle cx="${x}" cy="${y}" r="13" fill="transparent" data-act="${click}" data-arg="${j}" style="cursor:pointer"/>`;
+  }
+  s+=`<text x="${x0}" y="${y+30}" text-anchor="middle" font-size="16">0</text><text x="${x0+W}" y="${y+30}" text-anchor="middle" font-size="16">1</text>`;
+  const m=x0+W*f/d;
+  s+=`<circle cx="${m}" cy="${y}" r="8" fill="#e8453c" pointer-events="none"/>`;
+  if(f>0&&f<d){
+    s+=`<text x="${m}" y="${y-36}" text-anchor="middle" font-size="16">${f}</text><line x1="${m-11}" y1="${y-32}" x2="${m+11}" y2="${y-32}" stroke="#3b2a20" stroke-width="1.6"/><text x="${m}" y="${y-16}" text-anchor="middle" font-size="16">${d}</text>`;
+  }
+  return s+'</svg>';
+}
+/* stacked wholes: total cells, d per whole, colorOf(i) */
+function wholes(total,d,colorOf,crossOf,o={}){
+  const n=Math.ceil(total/d);let h='';
+  for(let k=0;k<n;k++){
+    const fills=[],cross=[];
+    for(let j=0;j<d;j++){const i=k*d+j;fills.push(i<total?colorOf(i):null);cross.push(i<total&&crossOf?crossOf(i):false);}
+    h+=`<div class="figure" style="margin:4px 0">${oneBar(d,fills,Object.assign({cross},o))}</div>`;
+  }
+  return h;
+}
+const chip=(act,arg,label,on)=>`<button class="chip${on?' on':''}" data-act="${act}" data-arg="${arg}">${label}</button>`;
+const legend=(items)=>`<div class="legend">${items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+const divisors=n=>{const r=[];for(let i=1;i<=n;i++)if(n%i===0)r.push(i);return r;};
+
+/* ================= lessons ================= */
+function asLesson(over,title){
+  return {t:title,
+    init:()=>{const op='add';return Object.assign({op,over},ex(op,over));},
+    html(s){
+      const {op,a,b,d}=s;
+      let fig='',txt='';
+      if(op==='add'){
+        const T=a+b;
+        fig=`<p class="note">${fr(1,d)} が ${a}こ（青）と、${b}こ（オレンジ）</p>`+
+          wholes(a,d,()=>COL.blue)+wholes(b,d,()=>COL.orange)+`<p class="note">あわせると…</p>`+wholes(T,d,i=>i<a?COL.blue:COL.orange);
+        txt=`<p>${fr(1,d)} が ${a}こ と ${b}こ で、あわせて ${T}こ。だから <b>${fr(T,d)}</b>。</p>`+
+          `<p><b>分母は そのまま、分子だけ たす</b>（${a}＋${b}＝${T}）。</p>`+
+          (T>d?`<p>${fr(T,d)} は 1より大きいので、帯分数にすると ${nd(T,d,true)}（${T}÷${d}＝${Math.floor(T/d)}あまり${T%d}）。</p>`:(T===d?`<p>${fr(T,d)} は ちょうど <b>1</b> だね。</p>`:''));
+      }else{
+        fig=`<p class="note">${fr(a,d)} から ${b}こ（×）を とる</p>`+wholes(a,d,()=>COL.blue,i=>i>=a-b);
+        txt=`<p>${fr(1,d)} が ${a}こ から ${b}こ とると、のこりは ${a-b}こ。だから <b>${fr(a-b,d)}</b>。</p>`+
+          `<p><b>分母は そのまま、分子だけ ひく</b>（${a}－${b}＝${a-b}）。</p>`+
+          (a>d?`<p>${fr(a,d)} は ${nd(a,d,true)} と同じ。大きい数からひくときも、${fr(1,d)} の何こ分かで考えるといいよ。</p>`:'');
+      }
+      const eq=op==='add'?`${nd(a,d,true)}<span class="op">＋</span>${nd(b,d,true)}<span class="op">＝</span>${nd(a+b,d,true)}`:`${nd(a,d,true)}<span class="op">－</span>${nd(b,d,true)}<span class="op">＝</span>${nd(a-b,d,true)}`;
+      return `<p class="lead">分母が同じ分数は、${fr(1,d)} が何こ分かで 考えよう。</p>
+      <div class="chips">${chip('L:op','add','たし算',op==='add')}${chip('L:op','sub','ひき算',op==='sub')}<button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+      <div class="eq">${eq}</div>${legend([[COL.blue,'はじめの数'],[COL.orange,'たす数'],['#fff','のこり／ちがう']])}${fig}${txt}`;
+    },
+    acts:{op:(s,a)=>{s.op=a;Object.assign(s,ex(a,s.over));},new:(s)=>{Object.assign(s,ex(s.op,s.over));}}};
+  function ex(op,over){const r=rawAS(op,true,over,false);return {a:r.a,b:r.b,d:r.d1};}
+}
+
+const LESSONS={
+3:[
+ {t:'分数ってなに？',init:()=>({d:4,f:3}),
+  html(s){
+    const fills=Array.from({length:s.d},(_,j)=>j<s.f?COL.blue:null);
+    const chips=[2,3,4,5,6,7,8,9,10].map(x=>chip('L:d',x,x+'こ',s.d===x)).join('');
+    return `<p class="lead">1を 同じ大きさに わけて、色をぬってみよう。ますや 点を タップしてね。</p>
+    <p class="note">いくつに わける？</p><div class="chips">${chips}</div>
+    <div class="figure">${oneBar(s.d,fills,{click:'L:fill'})}</div>
+    <div class="figure pie">${pie(s.d,s.f,{click:'L:fill'})}</div>
+    <div class="figure">${numLine(s.d,s.f,'L:setf')}</div>
+    <div class="big">${s.f===0?'0':fr(s.f,s.d)}</div>
+    <p>1を ${s.d}こに 同じ大きさに わけた うちの ${s.f}こぶん を「${s.d}分の${s.f}」といって、${fr(s.f,s.d)} と書くよ。</p>
+    <p>下の数を <b>分母</b>（わけた数）、上の数を <b>分子</b>（あつめた数）というよ。</p>
+    <p>${s.d}こに わけたものを ぜんぶ あつめると ${fr(s.d,s.d)} ＝ 1 になるね。</p>`;
+  },
+  acts:{d:(s,a)=>{s.d=+a;s.f=Math.min(s.f,s.d);},fill:(s,a)=>{a=+a;s.f=s.f===a+1?a:a+1;},setf:(s,a)=>{s.f=+a;}}},
+ asLesson(false,'同じ分母の たし算・ひき算')
+],
+4:[
+ {t:'真分数・仮分数・帯分数',init:()=>({d:4,N:7}),
+  html(s){
+    const {d,N}=s,w=Math.floor(N/d),r=N%d;
+    const kind=N<d?'<span class="tag t1">真分数</span>　分子が分母より小さい分数（1より小さい）':
+      '<span class="tag t2">仮分数</span>　分子が分母と同じか、大きい分数（1と同じか、1より大きい）';
+    const chips=[2,3,4,5,6,7,8].map(x=>chip('L:d',x,x+'分の1',d===x)).join('');
+    return `<p class="lead">${fr(1,d)} を 何こ あつめるか、ふやしたり へらしたり してみよう。</p>
+    <div class="chips">${chips}</div>
+    <div class="btnrow"><button class="btn gray" data-act="L:minus">－ へらす</button><button class="btn" data-act="L:plus">＋ ふやす</button></div>
+    ${wholes(N,d,()=>COL.blue)}
+    <div class="eq">${fr(N,d)}${r>0?`<span class="op">＝</span>${mx(w,r,d)}`:`<span class="op">＝</span>${w}`}</div>
+    <p>${fr(1,d)} が ${N}こ → <b>${fr(N,d)}</b></p>
+    <p>${kind}</p>
+    ${r>0&&N>d?`<p><span class="tag t3">帯分数</span>　整数と 真分数の 和で表した分数。${fr(N,d)} は、1が ${w}こ と ${fr(r,d)} だから <b>${mx(w,r,d)}</b>。</p>
+    <p>仮分数→帯分数：<b>分子÷分母</b>（${N}÷${d}＝${w}あまり${r}）。商が整数、あまりが分子。</p>
+    <p>帯分数→仮分数：<b>整数×分母＋分子</b>（${w}×${d}＋${r}＝${N}）。</p>`:''}`;
+  },
+  acts:{d:(s,a)=>{s.d=+a;s.N=Math.min(s.N,4*s.d);},plus:(s)=>{if(s.N<4*s.d)s.N++;},minus:(s)=>{if(s.N>1)s.N--;}}},
+ asLesson(true,'1をこえる たし算・ひき算'),
+ {t:'大きさの同じ分数',init:()=>({i:0}),
+  html(s){
+    const P=[[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5]];
+    const [n,d]=P[s.i];
+    const rows=[1,2,3,4].map(k=>{
+      const fills=Array.from({length:d*k},(_,j)=>j<n*k?COL.blue:null);
+      return `<div class="rowline"><div class="rl">${fr(n*k,d*k)}</div>${oneBar(d*k,fills,{W:260})}</div>`;
+    }).join('');
+    return `<p class="lead">ぜんぶ 同じ長さの 色が ぬってあるよ。分母と分子を 同じ数ずつ ふやしても、分数の大きさは かわらないんだ。</p>
+    <div class="chips">${P.map((p,i)=>chip('L:i',i,p[0]+'/'+p[1],s.i===i)).join('')}</div>
+    ${rows}
+    <div class="eq">${[1,2,3,4].map(k=>fr(n*k,d*k)).join('<span class="op">＝</span>')}</div>
+    <p>分母と分子に 同じ数を かけても、分母と分子を 同じ数で わっても、大きさは 同じ。これが 5年生の <b>通分</b> や <b>約分</b> につながるよ。</p>`;
+  },
+  acts:{i:(s,a)=>{s.i=+a;}}}
+],
+5:[
+ {t:'通分',init:()=>exTwo(),
+  html(s){
+    const {a,b,d1,d2}=s,L=lcm(d1,d2),A=a*(L/d1),B=b*(L/d2);
+    const cmp=A===B?'同じ大きさ':(A>B?`${fr(a,d1)} のほうが 大きい`:`${fr(b,d2)} のほうが 大きい`);
+    return `<p class="lead">分母がちがう分数は、そのままだと くらべたり たしたり できないね。分母を 同じにすることを <b>通分</b> というよ。</p>
+    <div class="btnrow"><button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+    <p class="note">① 通分する前</p>
+    <div class="rowline"><div class="rl">${fr(a,d1)}</div>${oneBar(d1,Array.from({length:d1},(_,j)=>j<a?COL.blue:null),{W:260})}</div>
+    <div class="rowline"><div class="rl">${fr(b,d2)}</div>${oneBar(d2,Array.from({length:d2},(_,j)=>j<b?COL.orange:null),{W:260})}</div>
+    <p class="note">② 分母を ${L} にそろえた後（${d1} と ${d2} の最小公倍数）</p>
+    <div class="rowline"><div class="rl">${fr(A,L)}</div>${oneBar(L,Array.from({length:L},(_,j)=>j<A?COL.blue:null),{W:260})}</div>
+    <div class="rowline"><div class="rl">${fr(B,L)}</div>${oneBar(L,Array.from({length:L},(_,j)=>j<B?COL.orange:null),{W:260})}</div>
+    <ol class="steps">
+      <li>${d1} と ${d2} の 最小公倍数（どちらの九九にも出てくる いちばん小さい数）を さがす → <b>${L}</b></li>
+      <li>${fr(a,d1)} は 分母と分子に ${L/d1} をかけて ${fr(A,L)}</li>
+      <li>${fr(b,d2)} は 分母と分子に ${L/d2} をかけて ${fr(B,L)}</li>
+      <li>分母が そろったから くらべられる → ${cmp}</li>
+    </ol>`;
+  },
+  acts:{new:(s)=>{Object.assign(s,exTwo());}}},
+ {t:'約分',init:()=>exRed(),
+  html(s){
+    const {n,d}=s,g=gcd(n,d),dn=divisors(n),dd=divisors(d),com=dn.filter(x=>dd.includes(x));
+    return `<p class="lead">分母と分子を、同じ数で わって 小さい分数にすることを <b>約分</b> というよ。</p>
+    <div class="btnrow"><button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+    <div class="rowline"><div class="rl">${fr(n,d)}</div>${oneBar(d,Array.from({length:d},(_,j)=>j<n?COL.blue:null),{W:260})}</div>
+    <div class="rowline"><div class="rl">${fr(n/g,d/g)}</div>${oneBar(d/g,Array.from({length:d/g},(_,j)=>j<n/g?COL.blue:null),{W:260})}</div>
+    <div class="eq">${fr(n,d)}<span class="op">＝</span>${fr(n/g,d/g)}</div>
+    <ol class="steps">
+      <li>${n} の約数：${dn.join('、')}</li>
+      <li>${d} の約数：${dd.join('、')}</li>
+      <li>どちらにも ある数（公約数）：${com.join('、')} → いちばん大きい <b>最大公約数</b> は <b>${g}</b></li>
+      <li>分子も分母も ${g} で わる → ${n}÷${g}＝${n/g}、${d}÷${g}＝${d/g}</li>
+    </ol>
+    <p>約分を わすれずに！ 答えが 約分できないか、いつも たしかめよう（${fr(n/g,d/g)} は もう約分できないね）。</p>`;
+  },
+  acts:{new:(s)=>{Object.assign(s,exRed());}}},
+ {t:'ちがう分母の たし算・ひき算',init:()=>Object.assign({op:'add',over:false},exAS5('add',false)),
+  html(s){
+    const {op,over,a,b,d1,d2}=s,L=lcm(d1,d2),A=a*(L/d1),B=b*(L/d2),R=op==='add'?A+B:A-B,E=red(R,L),sym=op==='add'?'＋':'－';
+    let fig;
+    if(op==='add')fig=wholes(A,L,()=>COL.blue)+wholes(B,L,()=>COL.orange)+`<p class="note">あわせると…</p>`+wholes(R,L,i=>i<A?COL.blue:COL.orange);
+    else fig=`<p class="note">${fr(A,L)} から ${fr(B,L)} を とる</p>`+wholes(A,L,()=>COL.blue,i=>i>=A-B);
+    return `<p class="lead">分母がちがうときは、まず <b>通分</b> して 分母を そろえてから 計算するよ。</p>
+    <div class="chips">${chip('L:op','add','たし算',op==='add')}${chip('L:op','sub','ひき算',op==='sub')}${chip('L:over','no','答えが1以下',!over)}${chip('L:over','yes','1をこえる',over)}<button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+    <div class="eq">${nd(a,d1,true)}<span class="op">${sym}</span>${nd(b,d2,true)}</div>
+    ${fig}
+    <ol class="steps">
+      ${(a>d1&&a%d1)||(b>d2&&b%d2)?`<li>帯分数は 仮分数に：${[[a,d1],[b,d2]].filter(([n,d])=>n>d&&n%d).map(([n,d])=>`${nd(n,d,true)}＝${fr(n,d)}`).join('、')}</li>`:''}
+      <li>通分する：分母の最小公倍数は ${L}。${fr(a,d1)}＝${fr(A,L)}、${fr(b,d2)}＝${fr(B,L)}</li>
+      <li>分子を ${op==='add'?'たす':'ひく'}：${A}${sym}${B}＝${R} → ${fr(R,L)}</li>
+      ${gcd(R,L)>1?`<li>約分する：${fr(R,L)}＝${nd(E.n,E.d,false)}</li>`:''}
+      ${E.d>1&&E.n>E.d?`<li>仮分数を 帯分数に：${fr(E.n,E.d)}＝${nd(E.n,E.d,true)}</li>`:''}
+    </ol>
+    <div class="eq">${nd(a,d1,true)}<span class="op">${sym}</span>${nd(b,d2,true)}<span class="op">＝</span>${nd(E.n,E.d,true)}</div>`;
+  },
+  acts:{op:(s,a)=>{s.op=a;Object.assign(s,exAS5(a,s.over));},over:(s,a)=>{s.over=a==='yes';Object.assign(s,exAS5(s.op,s.over));},new:(s)=>{Object.assign(s,exAS5(s.op,s.over));}}}
+],
+6:[
+ {t:'分数 × 分数',init:()=>exMul(),
+  html(s){
+    const {a,b,c,d}=s,n=a*c,m=b*d,E=red(n,m);
+    const W=240,cw=W/b,ch=Math.min(34,240/d);
+    let g=`<svg class="fsvg" viewBox="0 0 ${W+8} ${ch*d+8}" style="max-width:${W+8}px">`;
+    for(let i=0;i<b;i++)for(let j=0;j<d;j++){
+      const inA=i<a,inC=j<c;
+      const fill=inA&&inC?COL.green:(inA?COL.blue:(inC?COL.orange:'#fff'));
+      g+=`<rect x="${4+i*cw}" y="${4+j*ch}" width="${cw}" height="${ch}" fill="${fill}" stroke="#6b5b4d" stroke-width="1.5"/>`;
+    }
+    g+='</svg>';
+    return `<p class="lead">たて ${fr(c,d)}、よこ ${fr(a,b)} の 長方形の 面積を 考えよう（全体の正方形を 1 とするよ）。</p>
+    <div class="btnrow"><button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+    <div class="eq">${fr(a,b)}<span class="op">×</span>${fr(c,d)}</div>
+    <div class="figure">${g}</div>${legend([[COL.blue,`よこ ${fr(a,b)}`],[COL.orange,`たて ${fr(c,d)}`],[COL.green,'かさなった ところ']])}
+    <ol class="steps">
+      <li>全体の正方形を ${b}×${d}＝<b>${m}</b> こに 同じ大きさに わける（分母どうしの かけ算）</li>
+      <li>かさなった（緑の）ところは ${a}×${c}＝<b>${n}</b> こぶん（分子どうしの かけ算）</li>
+      <li>だから ${fr(a,b)}×${fr(c,d)}＝${fr(n,m)}${gcd(n,m)>1?` ＝ ${nd(E.n,E.d,false)}（${gcd(n,m)}で約分）`:''}</li>
+    </ol>
+    <p><b>分母どうし、分子どうしを かける。</b> 計算のとちゅうで 約分できると 楽になるよ（たとえば ${fr(2,3)}×${fr(3,4)} は 3を 約分して ${fr(2,4)}＝${fr(1,2)}）。</p>
+    <p>整数との かけ算は、整数を ${fr('□',1)} と考えよう。（${fr(2,3)}×4 ＝ ${fr(2,3)}×${fr(4,1)} ＝ ${fr(8,3)}）</p>`;
+  },
+  acts:{new:(s)=>{Object.assign(s,exMul());}}},
+ {t:'分数 ÷ 分数',init:()=>exDiv(),
+  html(s){
+    const {a,b,c,d}=s,tot=b*d,A=a*d,G=c*b,k=Math.floor(A/G),rest=A-k*G;
+    const fills=[];
+    for(let i=0;i<tot;i++){
+      if(i>=A)fills.push(null);
+      else{const gi=Math.floor(i/G);fills.push(gi<k?(gi%2?COL.orange:COL.blue):COL.gray);}
+    }
+    const Q=red(A,G);
+    return `<p class="lead">${fr(a,b)} ÷ ${fr(c,d)} は「${fr(a,b)} の中に ${fr(c,d)} が いくつ 入っているか」を 求める計算だよ。</p>
+    <div class="btnrow"><button class="chip" data-act="L:new">🔄 ほかの れい</button></div>
+    <div class="eq">${fr(a,b)}<span class="op">÷</span>${fr(c,d)}</div>
+    <div class="figure">${oneBar(tot,fills,{W:320})}</div>
+    ${legend([[COL.blue,`${fr(c,d)} の ひとかたまり`],[COL.orange,`${fr(c,d)} の つぎのかたまり`],[COL.gray,'あまり（かたまりに ならない分）']])}
+    <ol class="steps">
+      <li>1を ${tot}（＝${b}×${d}）こに わけると、${fr(1,tot)} が ものさし になる。</li>
+      <li>${fr(a,b)} ＝ ${fr(A,tot)} → ものさし <b>${A}</b> こぶん</li>
+      <li>${fr(c,d)} ＝ ${fr(G,tot)} → ものさし <b>${G}</b> こぶん</li>
+      <li>${A} ÷ ${G} ＝ ${fr(A,G)} ${gcd(A,G)>1?`＝ ${nd(Q.n,Q.d,Q.d>1)}`:''}　（かたまりが ${k}こ${rest>0?'と すこし':''}）</li>
+    </ol>
+    <p>この計算は、${fr(a,b)} × ${fr(d,c)} ＝ ${fr(a*d,b*c)} と 同じ答えになるね。</p>
+    <p><b>分数でわる計算は、わる分数の 分母と分子を 入れかえて（逆数）、かけ算にする。</b></p>`;
+  },
+  acts:{new:(s)=>{Object.assign(s,exDiv());}}}
+]};
+function exTwo(){const r=rawAS('add',false,false,false);return {a:r.a,b:r.b,d1:r.d1,d2:r.d2};}
+function exRed(){for(;;){const q=ri(2,9),k=ri(2,6),p=ri(1,q-1);if(gcd(p,q)===1)return {n:p*k,d:q*k};}}
+function exAS5(op,over){const r=rawAS(op,false,over,over);return {a:r.a,b:r.b,d1:r.d1,d2:r.d2};}
+function exMul(){for(;;){const b=ri(2,6),d=ri(2,6),a=ri(1,b-1),c=ri(1,d-1);if(b*d<=30)return {a,b,c,d};}}
+function exDiv(){for(;;){const b=ri(2,6),d=ri(2,6),a=ri(1,b-1),c=ri(1,d-1);if(b*d<=36&&a*d>=c*b&&gcd(a,b)===1&&gcd(c,d)===1)return {a,b,c,d};}}
+
+/* ================= views / navigation ================= */
+const KIND_LABEL={add:'たし算',sub:'ひき算',mix:'まぜる',convert:'仮分数⇔帯分数',reduce:'約分',mul:'かけ算',div:'わり算'};
+const GRADE_INFO={3:'分数のいみ／同じ分母のたし算・ひき算',4:'仮分数・帯分数／1をこえる計算',5:'通分・約分／ちがう分母の計算',6:'分数のかけ算・わり算'};
+const APPLE=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 30C30 18 8 32 12 58C15 82 36 94 50 88C64 94 85 82 88 58C92 32 70 18 50 30Z" fill="#e8453c"/><path d="M50 30C50 20 52 14 58 8" stroke="#6b4a2b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 22C62 8 80 8 84 14C78 24 64 26 56 22Z" fill="#6cbb3c"/><ellipse cx="30" cy="48" rx="6" ry="12" fill="#fff" opacity=".35" transform="rotate(20 30 48)"/></svg>`;
+
+let stack=[],cur={s:'home'},CFG=null,P=null,LS=null,PR=null;
+function go(s,p){stack.push(cur);cur=Object.assign({s},p||{});render();window.scrollTo(0,0);}
+function goBack(){if(stack.length){cur=stack.pop();render();window.scrollTo(0,0);}}
+function goHome(){stack=[];cur={s:'home'};render();window.scrollTo(0,0);}
+
+function render(){
+  const v=$('#view');let title='分数マスター';
+  $('#btnBack').style.visibility=cur.s==='home'?'hidden':'visible';
+  $('#btnHome').style.visibility=cur.s==='home'?'hidden':'visible';
+  switch(cur.s){
+    case 'home':v.innerHTML=viewHome();break;
+    case 'grade':title=cur.g+'年生';v.innerHTML=viewGrade(cur.g);break;
+    case 'review':title='ふくしゅう';v.innerHTML=viewReview(cur.g);break;
+    case 'lesson':title=cur.g+'年｜まなぶ';v.innerHTML=viewLesson();break;
+    case 'setup':title=cur.g+'年｜'+(CFG.mode==='print'?'プリント':'れんしゅう');v.innerHTML=viewSetup();break;
+    case 'practice':title=cur.g+'年｜れんしゅう';v.innerHTML=viewPractice();initPractice();break;
+    case 'result':title='けっか';v.innerHTML=viewResult();afterResult();break;
+    case 'print':title='プリント';v.innerHTML=viewPrint();fitSheets();break;
+  }
+  $('#title').textContent=title;
+}
+
+function viewHome(){
+  const cards=[3,4,5,6].map(g=>`<button class="bigbtn c${g}" data-act="grade" data-arg="${g}"><b>${g}年生</b><small>${GRADE_INFO[g]}</small></button>`).join('');
+  return `<div class="hero">${APPLE}<p class="name">分数マスター</p><p class="sub">図で学んで、れんしゅうしよう！</p></div>
+  <h2 style="text-align:center">学年を えらんでね</h2><div class="grid2">${cards}</div>
+  <div class="tip">💡 ホーム画面に追加すると、アプリのように ひらけて、ネットがなくても つかえるよ。<br>（iPad：共有ボタン →「ホーム画面に追加」／ Chrome：メニュー →「ホーム画面に追加」）</div>`;
+}
+function viewGrade(g){
+  return `<div class="stack">
+  <button class="bigbtn row cA" data-act="learn" data-arg="${g}"><span class="ic">📖</span><span><b>まなぶ</b><br><small>図で 分数の いみを たしかめよう</small></span></button>
+  <button class="bigbtn row cB" data-act="setup" data-arg="${g}:practice"><span class="ic">✏️</span><span><b>れんしゅう</b><br><small>もんだいを とこう（${g}年の内容）</small></span></button>
+  <button class="bigbtn row cC" data-act="review" data-arg="${g}" ${g===3?'disabled':''}><span class="ic">🔁</span><span><b>ふくしゅう</b><br><small>${g===3?'3年は ここから スタート！':'前の学年の内容を もういちど'}</small></span></button>
+  <button class="bigbtn row cD" data-act="setup" data-arg="${g}:print"><span class="ic">🖨️</span><span><b>プリント</b><br><small>印刷用の もんだいを つくる</small></span></button></div>`;
+}
+function viewReview(g){
+  let h='<p class="lead">ふくしゅうしたい 学年を えらんでね。</p><div class="stack">';
+  for(let k=3;k<g;k++){
+    h+=`<div class="panel"><h3>${k}年生の ないよう</h3><p class="note">${GRADE_INFO[k]}</p><div class="btnrow">
+    <button class="btn" data-act="learn" data-arg="${k}">📖 まなぶ</button>
+    <button class="btn green" data-act="setup" data-arg="${k}:practice">✏️ れんしゅう</button>
+    <button class="btn blue" data-act="setup" data-arg="${k}:print">🖨️ プリント</button></div></div>`;
+  }
+  return h+'</div>';
+}
+
+/* lessons */
+function viewLesson(){
+  const list=LESSONS[cur.g],les=list[cur.i];
+  const head=`<div class="chips">${list.map((l,i)=>chip('lessonTo',i,(i+1)+'. '+l.t,i===cur.i)).join('')}</div><h2>${les.t}</h2>`;
+  const last=cur.i===list.length-1;
+  const pager=`<div class="pager"><button class="btn gray" data-act="lessonTo" data-arg="${cur.i-1}" ${cur.i===0?'style="visibility:hidden"':''}>← まえへ</button>
+    ${last?`<button class="btn green" data-act="setup" data-arg="${cur.g}:practice">✏️ れんしゅうへ</button>`:`<button class="btn" data-act="lessonTo" data-arg="${cur.i+1}">つぎへ →</button>`}</div>`;
+  return head+`<div id="lbody">${les.html(LS)}</div>`+pager;
+}
+function openLesson(g,i){LS=LESSONS[g][i].init();cur.i=i;}
+
+/* setup */
+function newCfg(g,mode){
+  const sv=loadSaved();
+  return {g,mode,kind:'mix',same:g>=5?'both':'same',over:g>=4?'both':'le1',mixedOn:g>=4&&g<6,int:true,
+    hint:sv.hint!==undefined?sv.hint:true,count:mode==='print'?(sv.pcount||15):(sv.count||10),ans:sv.ans!==undefined?sv.ans:true};
+}
+function viewSetup(){
+  const c=CFG,g=c.g;
+  const K={3:['add','sub','mix'],4:['add','sub','mix','convert'],5:['add','sub','mix','reduce'],6:['mul','div','mix']}[g];
+  const kn=Object.assign({},KIND_LABEL,{mix:g===6?'かけ算・わり算':'たし算・ひき算'});
+  const isAS=['add','sub','mix'].includes(c.kind)&&g<6;
+  let h=`<h2>${g}年生｜${c.mode==='print'?'プリントを つくる':'れんしゅうの せってい'}</h2>`;
+  h+=`<div class="panel"><h3>けいさんの しゅるい</h3><div class="chips">${K.map(k=>chip('cfg','kind:'+k,kn[k],c.kind===k)).join('')}</div></div>`;
+  if(isAS&&g>=5)h+=`<div class="panel"><h3>分母</h3><div class="chips">${[['same','同じ分母'],['diff','ちがう分母（通分する）'],['both','まぜる']].map(([v,t])=>chip('cfg','same:'+v,t,c.same===v)).join('')}</div></div>`;
+  if(isAS&&g>=4)h+=`<div class="panel"><h3>答えの 大きさ</h3><div class="chips">${[['le1','1を こえない'],['gt1','1を こえる'],['both','まぜる']].map(([v,t])=>chip('cfg','over:'+v,t,c.over===v)).join('')}</div><p class="note">「1を こえる」は、仮分数や 帯分数が 出てくる もんだいだよ。</p></div>`;
+  if(g>=4&&c.kind!=='convert')h+=`<div class="panel"><h3>帯分数</h3><div class="chips">${[['on','つかう'],['off','つかわない（仮分数）']].map(([v,t])=>chip('cfg','mixedOn:'+v,t,(c.mixedOn?'on':'off')===v)).join('')}</div><p class="note">「つかう」: もんだいや答えの 1より大きい数を 帯分数で 書くよ。「つかわない」: 仮分数で 書くよ。</p></div>`;
+  if(g===6&&c.kind!=='reduce')h+=`<div class="panel"><h3>整数</h3><div class="chips">${[['on','整数も まぜる'],['off','分数だけ']].map(([v,t])=>chip('cfg','int:'+v,t,(c.int?'on':'off')===v)).join('')}</div></div>`;
+  if(c.mode==='practice')h+=`<div class="panel"><h3>ヒント</h3><div class="chips">${[['on','あり'],['off','なし']].map(([v,t])=>chip('cfg','hint:'+v,t,(c.hint?'on':'off')===v)).join('')}</div></div>`;
+  h+=`<div class="panel"><h3>もんだいの 数</h3><div class="chips">${(c.mode==='print'?[10,15,20]:[5,10,20]).map(n=>chip('cfg','count:'+n,n+'もん',c.count===n)).join('')}</div></div>`;
+  if(c.mode==='print')h+=`<div class="panel"><h3>こたえの ページ</h3><div class="chips">${[['on','つける'],['off','つけない']].map(([v,t])=>chip('cfg','ans:'+v,t,(c.ans?'on':'off')===v)).join('')}</div></div>`;
+  h+=`<button class="btn big green" data-act="${c.mode==='print'?'makePrint':'startPractice'}">${c.mode==='print'?'🖨️ プリントを つくる':'▶ スタート！'}</button>`;
+  return h;
+}
+function setCfg(arg){
+  const [k,v]=arg.split(':');
+  if(k==='mixedOn'||k==='int'||k==='hint'||k==='ans')CFG[k]=v==='on';
+  else if(k==='count')CFG.count=+v;
+  else CFG[k]=v;
+  if(k==='hint')save({hint:CFG.hint});
+  if(k==='count')save(CFG.mode==='print'?{pcount:CFG.count}:{count:CFG.count});
+  if(k==='ans')save({ans:CFG.ans});
+  $('#view').innerHTML=viewSetup();
+}
+
+/* practice */
+/* 整数の枠は、答えの形のヒントにならないよう「その種類の問題なら必ず」出す */
+const showWhole=p=>p.form==='mixed'||!(p.kind==='convert'||p.kind==='reduce');
+function ansInput(p){
+  const showW=showWhole(p);
+  const f=id=>`<input class="ibox${id==='aw'?' w':''}" id="${id}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="${id==='aw'?2:3}" aria-label="${id==='aw'?'整数':id==='an'?'分子':'分母'}">`;
+  return `<span class="ansrow">${showW?f('aw'):''}<span class="fin">${f('an')}<span class="fbar"></span>${f('ad')}</span></span>`;
+}
+function viewPractice(){
+  const p=P.probs[P.i];
+  return `<div class="pstat"><span>もんだい <b>${P.i+1}</b>/${P.probs.length}</span><span>⭕ <b id="sOk">${P.ok}</b></span><span>🔥 れんぞく <b id="sSt">${P.streak}</b></span></div>
+  <div class="pbar"><i style="width:${P.i/P.probs.length*100}%"></i></div>
+  <div class="pcard">${p.label?`<div class="plabel">${p.label}</div><br>`:''}<div class="expr">${p.expr}<span class="op">＝</span>${ansInput(p)}</div></div>
+  ${P.cfg.hint?`<div style="text-align:center;margin-top:10px"><button class="chip" id="hintBtn" data-act="hint">💡 ヒントを みる</button></div><div id="hints"></div>`:''}
+  <div id="fb"></div>
+  <div class="btnrow" id="btns" style="justify-content:center"><button class="btn big" data-act="check">こたえあわせ</button></div>
+  <div class="memo"><div class="memohead"><span>📝 メモ</span><button class="smallbtn" data-act="memoClear">🧽 けす</button></div><canvas id="memo"></canvas></div>`;
+}
+function initPractice(){
+  P.checked=false;P.hintN=0;
+  const first=$('#aw')||$('#an');if(first)first.focus({preventScroll:true});
+  document.querySelectorAll('.ibox').forEach(el=>{
+    el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();P.checked?nextProblem():doCheck();}});
+  });
+  const cv=$('#memo');
+  if(cv){
+    const dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();
+    cv.width=r.width*dpr;cv.height=r.height*dpr;
+    const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#2c5aa0';
+    let drawing=false,lx=0,ly=0;
+    const pos=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+    cv.addEventListener('pointerdown',e=>{drawing=true;[lx,ly]=pos(e);cv.setPointerCapture(e.pointerId);ctx.beginPath();ctx.arc(lx,ly,1.2,0,7);ctx.stroke();e.preventDefault();});
+    cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke();lx=x;ly=y;e.preventDefault();});
+    const end=()=>{drawing=false;};
+    cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  }
+}
+function readAns(){return [$('#aw')?$('#aw').value:'',$('#an').value,$('#ad').value];}
+function lockInputs(){document.querySelectorAll('.ibox').forEach(el=>el.readOnly=true);}
+function doCheck(){
+  if(P.checked)return;
+  const p=P.probs[P.i];
+  const [w,n,d]=readAns();
+  const r=checkAnswer(p,w,n,d);
+  const fb=$('#fb');
+  if(r.st==='empty'||r.st==='form'){fb.innerHTML=`<div class="fbform">${r.st==='form'?'🤔 ':''}${r.msg}</div>`;return;}
+  P.checked=true;lockInputs();
+  if(r.st==='ok'){
+    P.ok++;P.streak++;P.best=Math.max(P.best,P.streak);
+    fb.innerHTML=`<div class="fbok">⭕ せいかい！${P.streak>=3?`　🔥 ${P.streak}れんぞく！`:''}</div>`;
+  }else{
+    P.streak=0;P.wrong.push(p);
+    fb.innerHTML=`<div class="fbng"><b>❌ ざんねん…</b> こたえは<div class="ansline">${ansHTML(p)}</div><b>とき方</b><ol>${p.hints.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+  }
+  $('#sOk').textContent=P.ok;$('#sSt').textContent=P.streak;
+  const last=P.i===P.probs.length-1;
+  $('#btns').innerHTML=`<button class="btn big green" data-act="next">${last?'けっかを みる':'つぎへ →'}</button>`;
+  const hb=$('#hintBtn');if(hb)hb.style.display='none';
+}
+function nextProblem(){
+  if(P.i>=P.probs.length-1){go('result');return;}
+  P.i++;$('#view').innerHTML=viewPractice();initPractice();window.scrollTo(0,0);
+}
+function showHint(){
+  const p=P.probs[P.i];
+  if(P.hintN>=p.hints.length)return;
+  const box=document.createElement('div');box.className='hintbox';box.innerHTML=`<b>ヒント ${P.hintN+1}</b>　${p.hints[P.hintN]}`;
+  $('#hints').appendChild(box);P.hintN++;
+  $('#hintBtn').textContent=P.hintN>=p.hints.length?'💡 ヒントは ここまで':`💡 つぎの ヒント（${P.hintN}/${p.hints.length}）`;
+}
+
+/* result */
+function viewResult(){
+  const n=P.probs.length,k=P.ok,rate=k/n;
+  const stars=rate===1?'★★★':rate>=.8?'★★☆':rate>=.5?'★☆☆':'☆☆☆';
+  const msg=rate===1?'まんてん！ 分数マスター だね！🎉':rate>=.8?'すごい！ もう少しで まんてん！':rate>=.5?'いいね！ まちがえた ところを ふくしゅうしよう。':'だいじょうぶ！ 「まなぶ」で 図を みてから もういちど ちょうせん！';
+  let h=`<div class="score"><div class="stars">${stars}</div><div class="big">${k} / ${n}</div><p>${msg}</p><p class="note">いちばん長い れんぞく せいかい：${P.best}</p></div>`;
+  if(P.wrong.length){
+    h+=`<div class="panel"><h3>まちがえた もんだい</h3>`+P.wrong.map(p=>`<div class="wrongitem">${p.label?`<span class="plabel">${p.label}</span>`:''}<span class="expr" style="font-size:1.5rem">${p.expr}<span class="op">＝</span><span style="color:#c93a32">${ansHTML(p)}</span></span></div>`).join('')+`</div>`;
+  }
+  h+=`<div class="btnrow" style="justify-content:center"><button class="btn green" data-act="again">🔁 もういちど</button><button class="btn blue" data-act="backSetup">⚙ せっていを かえる</button></div>`;
+  return h;
+}
+function afterResult(){if(P.ok===P.probs.length)rain();}
+function rain(){
+  const d=document.createElement('div');d.className='rain';
+  for(let i=0;i<28;i++){const s=document.createElement('span');s.textContent=pick(['🍎','🍎','🍏','⭐']);s.style.left=Math.random()*96+'%';s.style.animationDuration=(2.5+Math.random()*2)+'s';s.style.animationDelay=(Math.random()*1.2)+'s';d.appendChild(s);}
+  document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+}
+
+/* print */
+function ablank(p){
+  const showW=showWhole(p);
+  return `<span class="pbl">${showW?'<span class="wb"></span>':''}<span class="fb"><i></i><u></u><i></i></span></span>`;
+}
+function sheetHTML(items,cfg,isAns){
+  const n=items.length,rows=Math.ceil(n/2);
+  const kn=Object.assign({},KIND_LABEL,{mix:cfg.g===6?'かけ算・わり算':'たし算・ひき算'});
+  const body=items.map((p,i)=>`<div class="pitem"><span class="pno">${i+1}</span><div class="pbody">${p.label?`<div class="plab">${p.label}</div>`:''}<div class="pexpr">${p.expr}<span class="op">＝</span>${isAns?`<span class="pans">${ansHTML(p)}</span>`:ablank(p)}</div></div></div>`).join('');
+  return `<div class="sheetwrap"><div class="sheet">
+  <div class="ph"><div class="pt">🍎 分数マスター<span>${cfg.g}年生｜${kn[cfg.kind]}${isAns?'｜こたえ':''}</span></div></div>
+  <div class="pinfo"><span>名前 <i class="ln"></i></span><span>日付 <i class="ln s"></i>月 <i class="ln s"></i>日</span><span>点数 <i class="ln s"></i>/ ${n}点</span></div>
+  <div class="pgrid" style="--rows:${rows}">${body}</div></div></div>`;
+}
+function viewPrint(){
+  const c=PR.cfg;
+  let h=`<div class="noprint"><p class="lead">下の プレビューを 確認して、「印刷する」を おしてね。（用紙：A4・たて）</p>
+  <div class="btnrow"><button class="btn" data-act="doPrint">🖨️ 印刷する</button><button class="btn green" data-act="makePrint">🔄 あたらしい もんだいに する</button><button class="btn gray" data-act="back">⚙ せっていへ もどる</button></div></div>`;
+  h+=`<div id="sheets">`+sheetHTML(PR.probs,c,false)+(c.ans?sheetHTML(PR.probs,c,true):'')+`</div>`;
+  return h;
+}
+function fitSheets(){
+  const box=$('#sheets');if(!box)return;
+  const avail=box.clientWidth;
+  box.querySelectorAll('.sheetwrap').forEach(w=>{
+    const sh=w.firstElementChild;sh.style.transform='';
+    const s=Math.min(1,avail/sh.offsetWidth);
+    sh.style.transform=`scale(${s})`;sh.style.transformOrigin='top left';
+    w.style.width=(sh.offsetWidth*s)+'px';w.style.height=(sh.offsetHeight*s)+'px';
+  });
+}
+window.addEventListener('resize',()=>{if(cur.s==='print')fitSheets();});
+
+/* ================= events ================= */
+const ACT={
+  back(){
+    if(cur.s==='result'){ACT.backSetup();return;}
+    if(cur.s==='practice'&&!P.checked){if(!confirm('れんしゅうを やめますか？'))return;}
+    goBack();
+  },
+  home(){if(cur.s==='practice'){if(!confirm('れんしゅうを やめますか？'))return;}goHome();},
+  grade(a){go('grade',{g:+a});},
+  review(a){go('review',{g:+a});},
+  learn(a){const g=+a;LS=LESSONS[g][0].init();go('lesson',{g,i:0});},
+  lessonTo(a){const i=+a;if(i<0||i>=LESSONS[cur.g].length)return;openLesson(cur.g,i);$('#view').innerHTML=viewLesson();window.scrollTo(0,0);},
+  setup(a){const [g,m]=a.split(':');CFG=newCfg(+g,m);go('setup',{g:+g});},
+  cfg(a){setCfg(a);},
+  startPractice(){P={cfg:Object.assign({},CFG),probs:makeProblems(CFG,CFG.count),i:0,ok:0,streak:0,best:0,wrong:[],checked:false,hintN:0};go('practice',{g:CFG.g});},
+  check(){doCheck();},
+  next(){nextProblem();},
+  hint(){showHint();},
+  memoClear(){const cv=$('#memo');if(cv){const x=cv.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.restore();}},
+  again(){P={cfg:P.cfg,probs:makeProblems(P.cfg,P.cfg.count),i:0,ok:0,streak:0,best:0,wrong:[],checked:false,hintN:0};cur={s:'practice',g:P.cfg.g};render();window.scrollTo(0,0);},
+  backSetup(){cur={s:'setup',g:P.cfg.g};CFG=Object.assign({},P.cfg);stack=stack.filter(x=>x.s!=='practice'&&x.s!=='result');render();window.scrollTo(0,0);},
+  makePrint(){PR={cfg:Object.assign({},CFG),probs:makeProblems(CFG,CFG.count)};if(cur.s==='print'){render();}else go('print',{g:CFG.g});},
+  doPrint(){window.print();}
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+  const act=el.getAttribute('data-act'),arg=el.getAttribute('data-arg');
+  if(act.startsWith('L:')){
+    const les=LESSONS[cur.g][cur.i];const f=les.acts[act.slice(2)];
+    if(f){f(LS,arg);$('#lbody').innerHTML=les.html(LS);}
+    return;
+  }
+  if(ACT[act])ACT[act](arg,el);
+});
+
+window.BM={makeOne,makeProblems,checkAnswer,rawAS,gcd,lcm,red,ansHTML,LESSONS,sheetHTML,state:()=>({P,cur,stack})};
+render();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+})();
+</script>
+</body>
+</html>
